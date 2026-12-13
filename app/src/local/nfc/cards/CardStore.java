@@ -37,12 +37,17 @@ public final class CardStore {
         card.fileName = name;
         return card;
     }
-    public void remove(CardProfile card) { new AtomicFile(new File(directory, card.fileName)).delete(); }
+    public void remove(CardProfile card) {
+        if (card.fileName != null) new AtomicFile(new File(directory, card.fileName)).delete();
+    }
     public static byte[] readLimited(InputStream in) throws IOException {
+        return readLimited(in, 1024 * 1024);
+    }
+    public static byte[] readLimited(InputStream in, int maxBytes) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] chunk = new byte[4096]; int n;
+        byte[] chunk = new byte[8192]; int n;
         while ((n = in.read(chunk)) != -1) {
-            if (out.size() + n > 1024 * 1024) throw new IOException("檔案超過 1 MiB");
+            if (out.size() + n > maxBytes) throw new IOException("檔案太大");
             out.write(chunk, 0, n);
         }
         return out.toByteArray();

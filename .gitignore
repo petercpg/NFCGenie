@@ -1,8 +1,19 @@
 # Publish an explicit source allowlist; local research and card files stay private.
 /*
 !/.gitignore
+!/.editorconfig
 !/README.md
+!/CHANGELOG.md
 !/LICENSE
+!/SECURITY.md
+!/THREAT-MODEL.md
+!/.github/
+/.github/*
+!/.github/dependabot.yml
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/build.yml
+!/.github/workflows/release.yml
 !/app/
 /app/*
 !/app/AndroidManifest.xml
@@ -19,15 +30,24 @@
 !/examples/
 /examples/*
 !/examples/uid-only.json
-!/SECURITY.md
+!/examples/backup.json
 
-# Never commit signing credentials, generated output or local IDE settings.
+# Never commit signing credentials, card data, generated output or IDE settings.
 *.p12
 *.jks
 *.keystore
 *.apk
+*.aab
 *.dex
 *.class
+*.sha256
+*.cdx.json
+output/
+dist/
+app/build/
+app/signing/
 __pycache__/
 .idea/
 .vscode/
+.gradle/
+local.properties
