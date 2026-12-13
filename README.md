@@ -1,134 +1,205 @@
-# Motorola NFC UID Emulator / Motorola NFC UID 模擬工具
+# NFCGenie
 
-Experimental Android card manager using a Motorola OEM NFC interface. **UID emulation is implemented; full MIFARE Classic emulation is not.**
+NFCGenie is an Android app. It stores card profiles. It applies a saved UID to the phone NFC controller.
 
-使用 Motorola OEM NFC 介面的實驗性 Android 卡片管理工具。**目前支援 UID 模擬，尚未支援完整 MIFARE Classic 模擬。**
+**Caution:** The app does UID emulation only. It does not do full MIFARE Classic emulation. It does not send sector data or keys to the NFC controller.
 
-[English](#english) · [繁體中文](#繁體中文) · [Research / 研究紀錄](docs/RESEARCH.md)
-
-**[Download APK v1.0 / 下載 1.0 安裝檔](https://github.com/SQR11211/motorola-nfc-uid-emulator/releases/tag/v1.0)**
+[English](#english) · [繁體中文](#繁體中文) · [Research notes / 研究紀錄](docs/RESEARCH.md) · [Changelog](CHANGELOG.md)
 
 ## English
 
-### Features
+### Scope
 
-- Import card JSON and preserve the original file byte for byte, including block data and extra metadata.
-- Record a UID manually or scan an NFC-A card for UID metadata. Scanning does not read Classic sectors.
-- Select a saved profile and apply its UID through the phone's OEM NFC interface.
-- Restore normal NFC when you stop or leave the screen; resume an enabled profile when you return.
-- Store profiles in private app storage, with no Internet permission and Android backup disabled.
+- This app is for Android phones.
+- The app uses an OEM NFC interface. Not all phones have this interface.
+- The app is not made for all phone models. It can fail on your phone.
+- Use at your own risk.
+- The app is known to work on a Pixel 9 Pro XL with Android 17. No other model is verified.
+- The minimum SDK is 33. This does not mean that all Android 13+ phones can use the app.
 
-**Saving a complete dump does not program its sectors or keys into the NFC controller.** Emulation applies only the UID, using the tested phone's NFC-A/ISO-DEP parameters, including SAK `0x20`. Readers requiring Classic SAK `0x08`, Crypto1 authentication or sector contents are unsupported.
+### Functions
 
-### Compatibility and evidence
+- Scan an NFC-A card. The app reads the UID only. It does not read Classic sectors.
+- Type a UID by hand. Use 4, 7, or 10 bytes in hex. Spaces, colons, and hyphens are permitted.
+- Import a card JSON file. The app keeps the file as it is, with block data and extra fields.
+- Set a name for each card. Set the name at scan, at import, or at a later time.
+- Export all cards to one JSON backup file. The backup keeps each card name.
+- Import a JSON backup file. Bad cards in the backup are skipped. The app shows the count.
+- Select a card and apply its UID. Stop the emulation to restore normal NFC.
+- Leave the screen to restore normal NFC. Return to the screen to apply the card again.
+- Card data stays in private app storage. The app has no Internet permission. Android backup is off.
 
-Tested on **Motorola edge 70, Android 17, ST54L**, with stock firmware, a locked bootloader and no root. This is device/firmware specific, not a general Android HCE implementation. Other devices may lack the OEM method or reject access even after granting permission.
-
-Controller readback confirmed the configured UID and restoration of baseline NFC parameters. A user reported successful reader detection with a UID profile. Detection alone does not prove full Classic compatibility or acceptance by every access system. The parser accepts 4-, 7- and 10-byte UIDs; reader compatibility for every length has not been verified.
-
-The app interface is currently in Traditional Chinese. Its minimum SDK of 33 does not imply compatibility with every Android 13+ phone.
+**Note:** A saved dump is not a programmed card. Emulation applies the UID only, with the phone NFC-A and ISO-DEP parameters, for example SAK `0x20`. A reader that needs Classic SAK `0x08`, Crypto1 authentication, or sector data will not work.
 
 ### Build
 
-Install **JDK 17+**, **Python 3**, Android SDK **Platform 35** and **Build Tools 35.0.0**. Ensure `java`, `javac`, `jar` and `keytool` are on `PATH`.
+You need JDK 17 or later, Python 3, Android SDK Platform 37.0, and Build Tools 37.0.0. Put `java`, `javac`, `jar`, and `keytool` on `PATH`.
 
 ```sh
 python tools/build_app.py --sdk /path/to/Android/Sdk
 ```
 
-Alternatively set `ANDROID_SDK_ROOT` and run `python tools/build_app.py`. Use `--build-tools` to select another installed Build Tools directory. Output: `output/app/nfc-cards.apk`.
+Or set `ANDROID_SDK_ROOT` and run `python tools/build_app.py`. The output file is `output/app/nfcgenie.apk`.
 
-The script uses local SDK tools without Gradle or automatic downloads. It generates a development signing key under `app/signing/`; keep that key to install future builds as updates. OEM methods are invoked reflectively, so no extracted phone framework or vendor binaries are required in the repository. Runtime access still depends on the firmware.
-
-These are **debuggable development builds**, not hardened production releases. Android app storage isolation is used; application-level encryption is not implemented.
+- The script uses local SDK tools. It does not use Gradle. It does not download files.
+- If Platform 37.0 or Build Tools 37.0.0 is not installed, the script uses the newest installed version.
+- The script makes a dev signing key in `app/signing/`. Keep the key. A new key cannot update an old install.
+- To sign with your own key, set `NFCGENIE_KEYSTORE`, `NFCGENIE_KEYSTORE_PASSWORD`, `NFCGENIE_KEY_ALIAS`, and `NFCGENIE_KEY_PASSWORD`.
+- This is a debuggable dev build. It is not a hardened production build.
+- App storage is private. The app does not encrypt card files.
 
 ### Install and use
 
 ```sh
-adb install -r output/app/nfc-cards.apk
+adb install -r output/app/nfcgenie.apk
 adb shell pm grant local.nfc.cards android.permission.WRITE_SECURE_SETTINGS
 ```
 
-The permission grant is a one-time setup for the installed app. Normal use does not require a continuing ADB session.
+Do the grant one time for each install. Normal use does not need a cable or an ADB session.
 
-1. Enable NFC and open **NFC 卡片**.
-2. Import JSON (`匯入 JSON`), scan a UID (`感應錄入`), or enter one manually (`手動錄入 UID`).
-3. Select the profile and tap **啟用所選卡片**. Keep the phone unlocked and this screen in the foreground.
-4. Tap **停止模擬並復原 NFC** to stop. Leaving the activity also attempts restoration.
+1. Set NFC to on. Open **NFCGenie**.
+2. Scan a card, type a UID, or import a JSON file. Set the card name.
+3. Select the card. Tap **啟用所選卡片** (enable the selected card).
+4. Keep the phone unlocked. Keep this screen in front. Put the phone near the reader.
+5. Tap **停止模擬並復原 NFC** (stop and restore NFC) to stop.
 
-A crash or force-stop can prevent cleanup. If NFC remains in an unexpected state, manually turn NFC off and on. Returning to the app attempts recovery. Use only profiles you are entitled to use.
+The app screen text is in Traditional Chinese.
 
-### JSON format
+**Caution:** A crash or a force-stop can stop the clean-up. If NFC stays in a bad state, set NFC to off, then set it to on. Use only card data that you have the right to use.
 
-See [the synthetic example](examples/uid-only.json). Required field: `uid`, a hexadecimal string with 4, 7 or 10 bytes; spaces and colons are accepted. Optional fields include `name`, `sak`, `atqa`, `ats`, `data` and extra metadata.
+### Backup file
 
-`data`, when present, is an array of at most 256 blocks, each containing 16 integer bytes (`0..255`). For a four-byte UID with block data, block 0 must contain the same UID and a valid XOR BCC. Imports are limited to 1 MiB. Validated files are saved as their original bytes with a SHA-256 filename; validation does not establish that a dump is complete or usable for emulation.
+Use **匯出全部卡片（JSON 備份）** to export. Use **匯入 JSON 備份** to import. The same import button also accepts a single card JSON file.
 
-Real card dumps, keys, device logs, vendor framework files and signing keys are excluded.
+```json
+{
+  "format": "nfcgenie-backup",
+  "version": 1,
+  "app": "NFCGenie",
+  "exported_at": "2026-01-01T00:00:00Z",
+  "cards": [
+    { "name": "Front door", "uid": "DE AD BE EF", "sak": 32, "atqa": [0, 4], "ats": [], "data": [] }
+  ]
+}
+```
+
+See [examples/backup.json](examples/backup.json) and [examples/uid-only.json](examples/uid-only.json). The examples use synthetic data only.
+
+**Caution:** A backup file can contain card data and keys. Keep the file in a safe place. Do not put a real backup in a public issue.
+
+### Card JSON format
+
+- `uid` is necessary. Use a hex string of 4, 7, or 10 bytes. Spaces and colons are permitted.
+- `name`, `sak`, `atqa`, `ats`, `data`, and extra fields are optional. The app keeps them.
+- `data` is an array of 256 blocks maximum. Each block has 16 integer bytes, `0` to `255`.
+- For a 4-byte UID with block data, block 0 must hold the same UID and a correct XOR BCC.
+- A card file must be 1 MiB maximum. A backup file must be 16 MiB maximum and hold 256 cards maximum.
+- A valid import does not prove that a dump is complete or that a reader will accept it.
+
+### CI and release
+
+- `.github/workflows/build.yml` builds the APK on each push to `main` and on each pull request. It uses `ubuntu-latest`, JDK 25 LTS, and current action versions. Dependabot keeps the actions current.
+- `.github/workflows/release.yml` runs on a `v*` tag. It builds the APK, makes a CycloneDX SBOM, and attests the build provenance and the SBOM. It uploads the APK, the SBOM, and a SHA-256 file to the GitHub release.
+- To verify a release APK, run:
+
+```sh
+gh attestation verify NFCGenie-<version>.apk --repo petercpg/NFCGenie
+```
+
+- Attestation proves the source and the build. It does not prove that the app is safe or that it works on your phone.
+- If the release secrets are not set, CI signs with a new dev key each time. That APK cannot update an old install. Set `NFCGENIE_KEYSTORE_BASE64`, `NFCGENIE_KEYSTORE_PASSWORD`, `NFCGENIE_KEY_ALIAS`, and `NFCGENIE_KEY_PASSWORD` to sign with a stable key.
 
 ### Parser check
 
-Build a separate test APK with synthetic fixtures:
+Build the test APK with synthetic data:
 
 ```sh
 python tools/build_app.py --sdk /path/to/Android/Sdk --include-tests
-adb push output/app/nfc-cards-tests.apk /data/local/tmp/nfc-cards-tests.apk
-adb shell 'CLASSPATH=/data/local/tmp/nfc-cards-tests.apk app_process /system/bin local.nfc.cards.ParserSelfTest'
+adb push output/app/nfcgenie-tests.apk /data/local/tmp/nfcgenie-tests.apk
+adb shell 'CLASSPATH=/data/local/tmp/nfcgenie-tests.apk app_process /system/bin local.nfc.cards.ParserSelfTest'
 ```
 
-This checks parsing, exact byte preservation, hashing and rejection of malformed data against Android's `org.json`. It does not test radio behavior. See [research notes](docs/RESEARCH.md) for device validation and Classic limitations.
+The check covers parsing, name changes, backup export and import, and bad-data rejection. It does not test radio behavior.
 
 ## 繁體中文
 
-### 已實作功能
+### 範圍
 
-- 匯入卡片 JSON，逐位元組保存原檔，保留區塊資料、金鑰欄位與額外資訊。
-- 手動輸入 UID，或感應 NFC-A 卡片取得 UID 等識別資訊；感應錄入不會讀取 Classic 扇區。
-- 選擇已保存的卡片，透過手機 OEM NFC 介面套用 UID。
-- 停止或離開畫面時復原 NFC；回到畫面時重新啟用先前已開啟的卡片。
-- 資料保存在 App 私有儲存空間；不要求網路權限，並停用 Android 備份。
+- 本工具供 Android 手機使用。
+- 工具使用手機廠商的 OEM NFC 介面。不是每支手機都有這個介面。
+- 工具沒有針對所有機型開發。在你的手機上可能無法運作。
+- 使用風險自負（use at your own risk）。
+- 已知可在 Pixel 9 Pro XL／Android 17 上運作。其他機型未驗證。
+- 最低 SDK 為 33。不代表所有 Android 13 以上手機都能用。
 
-**完整保存卡片檔案，不等於將扇區資料和金鑰寫入 NFC 晶片。** 目前僅套用 UID，使用實測手機的 NFC-A／ISO-DEP 參數，包括 SAK `0x20`。需要 Classic SAK `0x08`、Crypto1 驗證或扇區內容的讀卡機不在目前支援範圍內。
+### 功能
 
-### 相容性與驗證範圍
+- 感應 NFC-A 卡片，只讀 UID，不讀 Classic 扇區。
+- 手動輸入 UID。接受 4、7、10 bytes 十六進位值，可用空格、冒號、連字號分隔。
+- 匯入卡片 JSON，原樣保存，保留區塊資料與額外欄位。
+- 每張卡片可設定名稱。感應或匯入時可設定，之後也可改名。
+- 將全部卡片匯出成一份 JSON 備份，備份保留卡片名稱。
+- 匯入 JSON 備份。格式錯誤的卡片會略過，畫面會顯示數量。
+- 選擇卡片後套用 UID。停止模擬即復原 NFC。
+- 離開畫面會復原 NFC。回到畫面會重新啟用已開啟的卡片。
+- 資料存在 App 私有空間。App 不要求網路權限，Android 備份已停用。
 
-已在 **Motorola edge 70／Android 17／ST54L** 測試，使用原廠韌體、未解鎖 bootloader、無 root。功能依賴特定手機與韌體的 OEM 介面，並非通用 Android HCE；其他裝置可能沒有介面，或即使授權仍無法呼叫。
+**注意：** 保存完整卡片檔案，不等於把扇區和金鑰寫入 NFC 晶片。目前只套用 UID，使用手機的 NFC-A／ISO-DEP 參數，例如 SAK `0x20`。需要 Classic SAK `0x08`、Crypto1 驗證或扇區內容的讀卡機無法使用。
 
-控制器讀回已確認 UID 設定和停止後的參數復原。使用者亦回報一組 UID 可以被讀卡機感應；這不代表完整 Classic 模擬，也不保證所有門禁都會接受。解析器接受 4、7、10 bytes UID，各種長度的實際讀卡機相容性尚未全部驗證。
+### 建置
 
-App 介面目前為繁體中文。最低 SDK 為 33，但不代表所有 Android 13 以上手機都能使用。
-
-### 建置、安裝與使用
-
-準備 **JDK 17 以上、Python 3、Android SDK Platform 35、Build Tools 35.0.0**，並將 `java`、`javac`、`jar`、`keytool` 加入 `PATH`。
+需要 JDK 17 以上、Python 3、Android SDK Platform 37.0、Build Tools 37.0.0。將 `java`、`javac`、`jar`、`keytool` 加入 `PATH`。
 
 ```sh
 python tools/build_app.py --sdk /你的/Android/Sdk
-adb install -r output/app/nfc-cards.apk
+adb install -r output/app/nfcgenie.apk
 adb shell pm grant local.nfc.cards android.permission.WRITE_SECURE_SETTINGS
 ```
 
-也可設定 `ANDROID_SDK_ROOT` 後直接執行建置。腳本使用本機 SDK，不依賴 Gradle，也不會自動下載檔案。產物位於 `output/app/nfc-cards.apk`；開發用簽章私鑰位於 `app/signing/`，請自行保留以便之後覆蓋更新。原始碼以反射呼叫 OEM 方法，不需把手機 framework 或廠商二進位檔放入公開庫；能否執行仍取決於韌體。
+- 也可設定 `ANDROID_SDK_ROOT` 後直接執行建置。產物在 `output/app/nfcgenie.apk`。
+- 腳本使用本機 SDK，不用 Gradle，不會自動下載檔案。
+- 若未安裝 Platform 37.0 或 Build Tools 37.0.0，腳本改用已安裝的最新版本。
+- 開發用簽章私鑰在 `app/signing/`。請保留。換一把鑰匙就無法覆蓋更新舊安裝。
+- 要用自己的鑰匙簽章，設定 `NFCGENIE_KEYSTORE`、`NFCGENIE_KEYSTORE_PASSWORD`、`NFCGENIE_KEY_ALIAS`、`NFCGENIE_KEY_PASSWORD`。
+- 目前為可偵錯的開發版本，未經正式產品強化。卡片檔案未另外加密。
 
-目前為**可偵錯的開發版本**，尚未經正式產品強化。資料使用 Android App 儲存隔離，未另外實作檔案加密。
+### 使用
 
-安裝後只需一次 ADB 授權，平常使用不必持續連接電腦。
+安裝後只需一次 ADB 授權。平常使用不必連接電腦。
 
-1. 開啟手機 NFC，啟動 **NFC 卡片**。
-2. 匯入 JSON、感應錄入 UID，或手動輸入 UID。
-3. 選擇卡片後按 **啟用所選卡片**，保持手機解鎖並停留在此畫面。
-4. 按 **停止模擬並復原 NFC** 停止；離開畫面也會嘗試復原。
+1. 開啟手機 NFC，啟動 **NFCGenie**。
+2. 感應卡片、手動輸入 UID，或匯入 JSON。設定卡片名稱。
+3. 選擇卡片，按 **啟用所選卡片**。
+4. 保持手機解鎖，停留在此畫面，靠近讀卡機。
+5. 按 **停止模擬並復原 NFC** 停止。
 
-若 App 當機或被強制停止，清理程序可能無法完成；請手動關閉再開啟 NFC。再次進入 App 時也會嘗試復原。僅使用你有權使用的卡片資料。
+若 App 當機或被強制停止，清理可能無法完成。NFC 狀態異常時，手動關閉再開啟 NFC。只使用你有權使用的卡片資料。
 
-### 匯入格式與測試
+### 備份
 
-[合成範例](examples/uid-only.json) 不含真實卡片資料。`uid` 為必要欄位，接受 4、7、10 bytes 十六進位值，可使用空格或冒號分隔；其餘可保存 `name`、`sak`、`atqa`、`ats`、`data` 及額外欄位。
+用 **匯出全部卡片（JSON 備份）** 匯出，用 **匯入 JSON 備份** 匯入。同一個匯入入口也接受單張卡片 JSON。格式範例見上方英文段與 [examples/backup.json](examples/backup.json)。範例為合成資料。
 
-`data` 最多 256 個區塊，每塊必須為 16 個 `0..255` 整數。四位元組 UID 的卡片若包含區塊資料，block 0 的 UID 和 XOR BCC 必須正確。檔案上限為 1 MiB，通過檢查後保留原始位元組，以 SHA-256 命名；通過匯入檢查不代表卡片內容完整或可以完整模擬。
+備份檔可能含卡片資料與金鑰。請放在安全的位置。不要把真實備份附在公開 issue。
 
-上方 **Parser check** 提供合成資料測試指令，檢查解析、原檔保存、雜湊及錯誤資料拒絕；不會驗證無線感應。真實卡片、金鑰、手機紀錄、廠商 framework 與簽章私鑰均不納入公開庫。更多實機觀察見[研究紀錄](docs/RESEARCH.md)。
+### 匯入格式
+
+- `uid` 為必要欄位。接受 4、7、10 bytes 十六進位值，可用空格或冒號分隔。
+- `name`、`sak`、`atqa`、`ats`、`data` 與額外欄位為選填，App 會保留。
+- `data` 最多 256 個區塊，每塊 16 個 `0` 到 `255` 的整數。
+- 四位元組 UID 且有區塊資料時，block 0 的 UID 與 XOR BCC 必須正確。
+- 單張卡片檔上限 1 MiB。備份檔上限 16 MiB、最多 256 張卡片。
+- 通過匯入檢查，不代表卡片內容完整，也不代表讀卡機會接受。
+
+### CI 與發布
+
+- `.github/workflows/build.yml` 在 push 到 `main` 與每個 pull request 時建置 APK。使用 `ubuntu-latest`、JDK 25 LTS 與目前版本的 action。Dependabot 會維持 action 版本更新。
+- `.github/workflows/release.yml` 在推送 `v*` tag 時執行。建置 APK，產生 CycloneDX SBOM，對 build provenance 與 SBOM 做 attestation，並將 APK、SBOM 與 SHA-256 檔上傳到 GitHub release。
+- 驗證 release APK：`gh attestation verify NFCGenie-<version>.apk --repo petercpg/NFCGenie`
+- Attestation 證明來源與建置過程。不證明 App 安全，也不證明可在你的手機運作。
+- 未設定 release secrets 時，CI 每次用新的開發鑰匙簽章，該 APK 無法覆蓋更新舊安裝。要用固定鑰匙，設定 `NFCGENIE_KEYSTORE_BASE64`、`NFCGENIE_KEYSTORE_PASSWORD`、`NFCGENIE_KEY_ALIAS`、`NFCGENIE_KEY_PASSWORD`。
+
+上方 **Parser check** 提供合成資料測試指令。檢查解析、改名、備份匯出與匯入、錯誤資料拒絕。不驗證無線感應。更多說明見[研究紀錄](docs/RESEARCH.md)。
 
 ## License / 授權
 
-[MIT](LICENSE). Motorola and MIFARE are trademarks of their respective owners. This is an independent project.
+[MIT](LICENSE). MIFARE is a trademark of its owner. This is an independent project.

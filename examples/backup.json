@@ -1,0 +1,1 @@
+{"app":"NFCGenie","cards":[{"atqa":[0,4],"ats":[],"data":[],"name":"Synthetic card A / 合成卡片 A","sak":32,"source":"synthetic_example","uid":"DE AD BE EF"},{"atqa":[0,4],"ats":[],"data":[],"name":"Synthetic card B / 合成卡片 B","sak":32,"source":"synthetic_example","uid":"01 02 03 04 05 06 07"}],"exported_at":"2026-01-01T00:00:00Z","format":"nfcgenie-backup","version":1}

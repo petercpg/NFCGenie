@@ -18,7 +18,9 @@ public final class CardProfile {
         JSONObject json = new JSONObject(text);
         uid = parseUid(json.getString("uid"));
         uidHex = hex(uid);
-        name = json.optString("name", uidHex).trim();
+        String rawName = json.optString("name", "").trim();
+        if (rawName.length() > 120) throw new Exception("卡片名稱太長");
+        name = rawName.isEmpty() ? uidHex : rawName;
         sak = json.optInt("sak", 0x20);
         if (sak < 0 || sak > 255) throw new Exception("SAK 不在位元組範圍內");
         JSONArray blocks = json.optJSONArray("data");
@@ -64,8 +66,19 @@ public final class CardProfile {
         return new CardProfile(json.toString().getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Return new JSON bytes with a new name. Keep all other fields. */
+    public byte[] withName(String newName) throws Exception {
+        String trimmed = newName == null ? "" : newName.trim();
+        if (trimmed.isEmpty()) throw new Exception("名稱不可空白");
+        if (trimmed.length() > 120) throw new Exception("卡片名稱太長");
+        JSONObject json = new JSONObject(new String(original, StandardCharsets.UTF_8));
+        json.put("name", trimmed);
+        return json.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
     public static byte[] parseUid(String input) throws Exception {
-        String s = input.replaceAll("[\\s:]", "").toUpperCase(java.util.Locale.ROOT);
+        String s = input.trim().replaceAll("[\\s:_-]", "").toUpperCase(java.util.Locale.ROOT);
+        if (s.startsWith("0X")) s = s.substring(2);
         if (!s.matches("[0-9A-F]+") || !(s.length() == 8 || s.length() == 14 || s.length() == 20))
             throw new Exception("UID 必須是 4、7 或 10 bytes 的十六進位卡號");
         byte[] uid = new byte[s.length() / 2];
