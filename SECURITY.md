@@ -6,7 +6,7 @@ A backup export contains all saved cards, with names. Keep the backup file in a 
 
 The repository uses a source allowlist in `.gitignore`. Local `output/`, `dist/`, card files, generated binaries, and signing keys are excluded. Check the staged files before you publish.
 
-Release builds get a CycloneDX SBOM and GitHub artifact attestations for build provenance and for the SBOM. Verify a release APK with `gh attestation verify <apk> --repo petercpg/NFCGenie`. Attestation proves the source and the build. It does not prove that the app is safe.
+Release builds get CycloneDX and SPDX SBOMs and GitHub artifact attestations for build provenance and for both SBOMs. Verify a release APK with `gh attestation verify <apk> --repo petercpg/NFCGenie`. Attestation proves the source and the build. It does not prove that the app is safe.
 
 Only UID emulation is implemented. Use card data that you have the right to use. If NFC stays in a bad state after a crash or a force-stop, set NFC to off, then set it to on.
 
@@ -16,6 +16,6 @@ Only UID emulation is implemented. Use card data that you have the right to use.
 
 `.gitignore` 僅允許指定原始碼與文件。本機 `output/`、`dist/`、卡片檔案、產物與簽章私鑰均排除。發布前請檢查暫存區檔案。
 
-Release 建置會產生 CycloneDX SBOM，並對 build provenance 與 SBOM 做 GitHub artifact attestation。用 `gh attestation verify <apk> --repo petercpg/NFCGenie` 驗證。Attestation 證明來源與建置過程，不證明 App 安全。
+Release 建置會產生 CycloneDX 與 SPDX SBOM，並對 build provenance 與兩個 SBOM 做 GitHub artifact attestation。用 `gh attestation verify <apk> --repo petercpg/NFCGenie` 驗證。Attestation 證明來源與建置過程，不證明 App 安全。
 
 目前僅實作 UID 模擬。只使用你有權使用的卡片資料。若當機或強制停止後 NFC 狀態異常，關閉再開啟 NFC。

@@ -20,7 +20,7 @@
 - Manual UID input accepts spaces, colons, hyphens, underscores, and a `0x` prefix. Bad input keeps the dialog open and shows the error.
 - Add Dependabot, `.editorconfig`, and a fuller `.gitignore`.
 - Add GitHub Actions build and release workflows on `ubuntu-latest` with current action versions and JDK 25 LTS.
-- Release workflow makes a CycloneDX SBOM and attests build provenance and the SBOM.
+- Release workflow makes CycloneDX and SPDX SBOMs and attests build provenance and both SBOMs.
 - Build script defaults to Android SDK Platform 37.0 and Build Tools 37.0.0, uses `aapt2`, and accepts a signing key from the environment.
 - Rewrite the English documentation in short, direct sentences in the style of ASD-STE100.
 
