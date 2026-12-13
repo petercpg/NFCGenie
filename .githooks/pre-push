@@ -1,0 +1,23 @@
+#!/bin/sh
+# Check a version tag against versionName before the push.
+# The core versions must match: v1.1.0 and v1.1.0-beta.1 match versionName 1.1.0.
+# Enable once per clone: git config core.hooksPath .githooks
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_ref" in
+    refs/tags/v*) ;;
+    *) continue ;;
+  esac
+  tag="${local_ref#refs/tags/v}"
+  version="$(git show "$local_sha:app/AndroidManifest.xml" 2>/dev/null |
+    sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p')"
+  if [ -z "$version" ]; then
+    echo "pre-push: cannot read versionName at $local_ref" >&2
+    exit 1
+  fi
+  if [ "${tag%%-*}" != "${version%%-*}" ]; then
+    echo "pre-push: tag v$tag does not match versionName $version" >&2
+    echo "pre-push: fix the tag or versionName, or push with --no-verify" >&2
+    exit 1
+  fi
+done
+exit 0

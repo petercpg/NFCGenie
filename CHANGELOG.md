@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Security audit fixes: pin each GitHub Action to a commit SHA. Stop checkout token persistence. The release tag must match `versionName`. A `dev`, `beta`, `rc`, or `alpha` tag makes a pre-release. Published release assets are not replaced.
+- Security audit fixes: pin each GitHub Action to a commit SHA. Stop checkout token persistence. The release tag core version must match the `versionName` core, so `v1.1.0-beta.1` matches `1.1.0`. A pre-push hook in `.githooks/` runs the same check locally. A `dev`, `beta`, `rc`, or `alpha` tag makes a pre-release. Published release assets are not replaced.
 - Builds are not debuggable. Add `--debuggable` for a local debug build only.
 - Import and save do not apply a new card. A return from the background needs a new Enable tap.
 - Reject card names with control or bidi characters. Reject JSON nested more than 64 levels.
