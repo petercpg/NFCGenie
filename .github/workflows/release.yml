@@ -21,19 +21,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      # The tag core version must match the app version core.
-      # v1.1.0 and v1.1.0-beta.1 both match versionName 1.1.0.
-      # The .githooks/pre-push hook runs the same check before the push.
-      - name: Check tag against app version
-        run: |
-          version="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)"
-          tag="${GITHUB_REF_NAME#v}"
-          echo "tag=$tag versionName=$version"
-          if [ "${tag%%-*}" != "${version%%-*}" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version"
-            exit 1
-          fi
+          fetch-depth: 0
 
       - name: Set up JDK 25 (LTS)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -68,7 +56,7 @@ jobs:
           [ -n "$NFCGENIE_KEYSTORE_PASSWORD" ] || unset NFCGENIE_KEYSTORE_PASSWORD
           [ -n "$NFCGENIE_KEY_ALIAS" ] || unset NFCGENIE_KEY_ALIAS
           [ -n "$NFCGENIE_KEY_PASSWORD" ] || unset NFCGENIE_KEY_PASSWORD
-          python3 tools/build_app.py
+          python3 tools/build_app.py --version-name "${GITHUB_REF_NAME#v}" --version-code "$(git rev-list --count HEAD)"
           mkdir -p dist
           cp output/app/nfcgenie.apk "dist/NFCGenie-${GITHUB_REF_NAME}.apk"
           cd dist && sha256sum "NFCGenie-${GITHUB_REF_NAME}.apk" > "NFCGenie-${GITHUB_REF_NAME}.apk.sha256"
