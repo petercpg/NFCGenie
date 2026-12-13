@@ -1,6 +1,7 @@
 """Build NFCGenie with a local Android SDK, JDK 17+ and Python 3. No Gradle, no downloads."""
 import argparse
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -24,6 +25,10 @@ def main():
     parser.add_argument("--include-tests", action="store_true", help="Build a separate APK with synthetic tests")
     parser.add_argument("--debuggable", action="store_true",
                         help="Local debug build only. Release builds stay not debuggable.")
+    parser.add_argument("--version-name",
+                        help="Override versionName. The release workflow passes the tag.")
+    parser.add_argument("--version-code", type=int,
+                        help="Override versionCode. The release workflow passes the commit count.")
     args = parser.parse_args()
     if not args.sdk and (not args.android_jar or not args.build_tools):
         parser.error("Set ANDROID_SDK_ROOT or provide --sdk (or --android-jar and --build-tools)")
@@ -75,10 +80,18 @@ def main():
         classes.mkdir()
         dex.mkdir()
         manifest = ROOT / "app/AndroidManifest.xml"
-        if args.debuggable:
-            # Local debug only. The checked-in manifest stays not debuggable.
+        if args.debuggable or args.version_name or args.version_code:
+            # Write a temporary manifest. The checked-in manifest keeps the
+            # local defaults and stays not debuggable.
             text = manifest.read_text(encoding="utf-8")
-            text = text.replace('android:debuggable="false"', 'android:debuggable="true"')
+            if args.debuggable:
+                text = text.replace('android:debuggable="false"', 'android:debuggable="true"')
+            if args.version_name:
+                text = re.sub(r'android:versionName="[^"]*"',
+                              f'android:versionName="{args.version_name}"', text, count=1)
+            if args.version_code:
+                text = re.sub(r'android:versionCode="[^"]*"',
+                              f'android:versionCode="{args.version_code}"', text, count=1)
             manifest = work / "AndroidManifest.xml"
             manifest.write_text(text, encoding="utf-8")
         aapt2 = bt / ("aapt2" + suffix)

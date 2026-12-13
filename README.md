@@ -100,7 +100,7 @@ See [examples/backup.json](examples/backup.json) and [examples/uid-only.json](ex
 ### CI and release
 
 - `.github/workflows/build.yml` builds the APK on each push to `main` and on each pull request. It uses `ubuntu-latest` and JDK 25 LTS. Each action is pinned to a commit SHA. Dependabot proposes updates.
-- `.github/workflows/release.yml` runs on a `v*` tag. The tag core version must match the `versionName` core in the manifest: `v1.1.0` and `v1.1.0-beta.1` both match `1.1.0`. Run `git config core.hooksPath .githooks` once per clone to check the tag before the push. A tag with `dev`, `beta`, `rc`, or `alpha` makes a pre-release. The job builds the APK, makes CycloneDX and SPDX SBOMs, and attests the build provenance and both SBOMs. It uploads the APK, the SBOMs, and a SHA-256 file to the GitHub release. It does not replace assets of a published release.
+- `.github/workflows/release.yml` runs on a `v*` tag. The tag sets `versionName`: `v1.2.0-beta.3` builds version `1.2.0-beta.3`. `versionCode` is the commit count, so it rises with each release. The manifest values are local build defaults only. A tag with `dev`, `beta`, `rc`, or `alpha` makes a pre-release. The job builds the APK, makes CycloneDX and SPDX SBOMs, and attests the build provenance and both SBOMs. It uploads the APK, the SBOMs, and a SHA-256 file to the GitHub release. It does not replace assets of a published release.
 - To verify a release APK, run:
 
 ```sh
@@ -196,7 +196,7 @@ adb shell pm grant local.nfc.cards android.permission.WRITE_SECURE_SETTINGS
 ### CI 與發布
 
 - `.github/workflows/build.yml` 在 push 到 `main` 與每個 pull request 時建置 APK。使用 `ubuntu-latest` 與 JDK 25 LTS。Action 釘 commit SHA，Dependabot 提出更新。
-- `.github/workflows/release.yml` 在推送 `v*` tag 時執行。Tag 的核心版本必須跟 manifest 的 `versionName` 核心一致：`v1.1.0` 與 `v1.1.0-beta.1` 都符合 `1.1.0`。每個 clone 跑一次 `git config core.hooksPath .githooks`，push 前先在本機檢查。Tag 含 `dev`、`beta`、`rc`、`alpha` 時標記 pre-release。建置 APK，產生 CycloneDX 與 SPDX SBOM，對 build provenance 與兩個 SBOM 做 attestation，並將 APK、SBOM 與 SHA-256 檔上傳到 GitHub release。不覆蓋已發布 release 的資產。
+- `.github/workflows/release.yml` 在推送 `v*` tag 時執行。Tag 決定 `versionName`：`v1.2.0-beta.3` 建出版本 `1.2.0-beta.3`。`versionCode` 是 commit 總數，每次 release 自動增加。Manifest 裡的數字只是本機建置預設值。Tag 含 `dev`、`beta`、`rc`、`alpha` 時標記 pre-release。建置 APK，產生 CycloneDX 與 SPDX SBOM，對 build provenance 與兩個 SBOM 做 attestation，並將 APK、SBOM 與 SHA-256 檔上傳到 GitHub release。不覆蓋已發布 release 的資產。
 - 驗證 release APK：`gh attestation verify NFCGenie-<version>.apk --repo petercpg/NFCGenie`
 - Attestation 證明來源與建置過程。不證明 App 安全，也不證明可在你的手機運作。
 - 未設定 release secrets 時，CI 每次用新的開發鑰匙簽章，該 APK 無法覆蓋更新舊安裝。要用固定鑰匙，設定 `NFCGENIE_KEYSTORE_BASE64`、`NFCGENIE_KEYSTORE_PASSWORD`、`NFCGENIE_KEY_ALIAS`、`NFCGENIE_KEY_PASSWORD`。

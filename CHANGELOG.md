@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The release tag sets `versionName`. `versionCode` is the commit count. No manifest edit is needed for a release.
+
 ## 1.2.0
 
 - Security audit fixes: pin each GitHub Action to a commit SHA. Stop checkout token persistence. The release tag core version must match the `versionName` core, so `v1.1.0-beta.1` matches `1.1.0`. A pre-push hook in `.githooks/` runs the same check locally. A `dev`, `beta`, `rc`, or `alpha` tag makes a pre-release. Published release assets are not replaced.

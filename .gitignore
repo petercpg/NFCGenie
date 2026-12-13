@@ -7,9 +7,6 @@
 !/LICENSE
 !/SECURITY.md
 !/THREAT-MODEL.md
-!/.githooks/
-/.githooks/*
-!/.githooks/pre-push
 !/.github/
 /.github/*
 !/.github/dependabot.yml
