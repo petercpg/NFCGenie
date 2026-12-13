@@ -79,6 +79,33 @@ public final class ParserSelfTest {
         skipped[0] = 0;
         check(CardBackup.parse(bytes(mixed), skipped).size() == 2 && skipped[0] == 1,
                 "Bad backup card was not skipped");
+        // Names with control or bidi characters are rejected, at parse and at rename.
+        JSONObject badName = new JSONObject(root.toString());
+        badName.put("name", "Door\nEmulation is stopped"); rejects(bytes(badName));
+        badName.put("name", "Door\u202Etxt"); rejects(bytes(badName));
+        badName.put("name", "Door\u2066x"); rejects(bytes(badName));
+        try { p.withName("Bad\u0007name"); throw new Exception("Rename accepted a control character"); }
+        catch (Exception expected) { checks++; }
+        // Deeply nested JSON is rejected before the recursive parser runs.
+        StringBuilder deep = new StringBuilder("{\"uid\":\"DEADBEEF\",\"extra\":");
+        for (int i = 0; i < 100; i++) deep.append("{\"a\":");
+        deep.append("1");
+        for (int i = 0; i < 100; i++) deep.append("}");
+        deep.append("}");
+        rejects(deep.toString().getBytes(StandardCharsets.UTF_8));
+        // Brackets inside strings do not count as nesting.
+        JSONObject bracketName = new JSONObject(root.toString());
+        bracketName.put("name", "{{{{[[[[");
+        check(new CardProfile(bytes(bracketName)).name.equals("{{{{[[[["), "String brackets rejected");
+        // A deep backup is rejected, not a stack overflow.
+        StringBuilder deepBackup = new StringBuilder("{\"format\":\"nfcgenie-backup\",\"version\":1,\"cards\":[],\"extra\":");
+        for (int i = 0; i < 100; i++) deepBackup.append("[");
+        for (int i = 0; i < 100; i++) deepBackup.append("]");
+        deepBackup.append("}");
+        try {
+            CardBackup.parse(deepBackup.toString().getBytes(StandardCharsets.UTF_8), new int[]{0});
+            throw new Exception("Deep backup was accepted");
+        } catch (Exception expected) { checks++; }
         System.out.println("PASS " + checks + " synthetic import/preservation/rejection checks");
     }
 }

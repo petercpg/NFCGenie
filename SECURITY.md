@@ -1,6 +1,6 @@
 # Security and privacy / 安全與隱私
 
-Imported JSON is saved as it is in Android private app storage. It can contain credentials. The app does not encrypt these files. Builds are debuggable. Android backup is off. Do not attach real dumps, keys, backups, logs, or screenshots with identifiers to public issues.
+Imported JSON is saved as it is in Android private app storage. It can contain credentials. The app does not encrypt these files. Builds are not debuggable. A local `--debuggable` build is for debug only. Do not publish it. Android backup is off. The screen blocks screenshots and recents thumbnails. Do not attach real dumps, keys, backups, logs, or screenshots with identifiers to public issues.
 
 A backup export contains all saved cards, with names. Keep the backup file in a safe place. The app shows a warning at export. The file itself is plain JSON.
 
@@ -10,7 +10,7 @@ Release builds get a CycloneDX SBOM and GitHub artifact attestations for build p
 
 Only UID emulation is implemented. Use card data that you have the right to use. If NFC stays in a bad state after a crash or a force-stop, set NFC to off, then set it to on.
 
-本工具將匯入 JSON 原樣保存於 Android App 私有空間。檔案可能含有憑證。App 未另外加密檔案。目前建置可偵錯，Android 備份已停用。請勿在公開 issue 附上真實卡片、金鑰、備份、紀錄，或含識別資訊的截圖。
+本工具將匯入 JSON 原樣保存於 Android App 私有空間。檔案可能含有憑證。App 未另外加密檔案。建置預設不可偵錯。本機 `--debuggable` 版本只供偵錯，不要發布。Android 備份已停用。畫面阻擋截圖與最近使用縮圖。請勿在公開 issue 附上真實卡片、金鑰、備份、紀錄，或含識別資訊的截圖。
 
 備份匯出包含全部已保存卡片與名稱。請將備份檔放在安全的位置。匯出時畫面會提醒。備份檔本身是明文 JSON。
 

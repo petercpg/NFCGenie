@@ -28,8 +28,14 @@ public final class NfcController {
     private int adapterState() throws Exception {
         return (Integer) NfcAdapter.class.getMethod("getAdapterState").invoke(adapter);
     }
-    public void restore() throws Exception {
-        if (adapter == null || adapterState() == NfcAdapter.STATE_OFF) return;
+    /**
+     * Cycle NFC off and on to clear the applied UID.
+     * Return false if NFC is off. The OEM config may still hold the UID.
+     * The caller must keep the session marker in that case.
+     */
+    public boolean restore() throws Exception {
+        if (adapter == null) return true;
+        if (adapterState() == NfcAdapter.STATE_OFF) return false;
         if (!permitted()) throw new Exception("沒有 NFC 復原所需權限");
         if (!(Boolean) NfcAdapter.class.getMethod("disable", boolean.class).invoke(adapter, false)) throw new Exception("系統拒絕停止 NFC；請手動關閉再開啟 NFC");
         long until = android.os.SystemClock.elapsedRealtime() + 6000;
@@ -40,5 +46,6 @@ public final class NfcController {
         until = android.os.SystemClock.elapsedRealtime() + 6000;
         while (!adapter.isEnabled() && android.os.SystemClock.elapsedRealtime() < until) Thread.sleep(80);
         if (!adapter.isEnabled()) throw new Exception("請在系統設定重新開啟 NFC");
+        return true;
     }
 }

@@ -36,7 +36,9 @@ public final class CardBackup {
     /** True if the file is a backup file and not a single card file. */
     public static boolean isBackup(byte[] raw) {
         try {
-            JSONObject root = new JSONObject(new String(raw, StandardCharsets.UTF_8));
+            String text = new String(raw, StandardCharsets.UTF_8);
+            CardProfile.checkJsonDepth(text);
+            JSONObject root = new JSONObject(text);
             return FORMAT.equals(root.optString("format")) && root.has("cards");
         } catch (Exception error) {
             return false;
@@ -46,7 +48,9 @@ public final class CardBackup {
     /** Read a backup file. Return the valid cards. Count the bad cards in skipped[0]. */
     public static List<CardProfile> parse(byte[] raw, int[] skipped) throws Exception {
         if (raw.length == 0 || raw.length > MAX_BYTES) throw new Exception("備份檔案大小不正確");
-        JSONObject root = new JSONObject(new String(raw, StandardCharsets.UTF_8));
+        String text = new String(raw, StandardCharsets.UTF_8);
+        CardProfile.checkJsonDepth(text);
+        JSONObject root = new JSONObject(text);
         if (!FORMAT.equals(root.optString("format"))) throw new Exception("這不是 NFCGenie 備份檔案");
         int version = root.optInt("version", 0);
         if (version < 1 || version > VERSION) throw new Exception("不支援的備份版本：" + version);

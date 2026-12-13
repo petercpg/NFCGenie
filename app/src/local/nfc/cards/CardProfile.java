@@ -15,11 +15,12 @@ public final class CardProfile {
         if (raw.length == 0 || raw.length > 1024 * 1024) throw new Exception("JSON 檔案大小不正確");
         String text = new String(raw, StandardCharsets.UTF_8);
         if (text.startsWith("\uFEFF")) text = text.substring(1);
+        checkJsonDepth(text);
         JSONObject json = new JSONObject(text);
         uid = parseUid(json.getString("uid"));
         uidHex = hex(uid);
         String rawName = json.optString("name", "").trim();
-        if (rawName.length() > 120) throw new Exception("卡片名稱太長");
+        checkName(rawName);
         name = rawName.isEmpty() ? uidHex : rawName;
         sak = json.optInt("sak", 0x20);
         if (sak < 0 || sak > 255) throw new Exception("SAK 不在位元組範圍內");
@@ -70,10 +71,41 @@ public final class CardProfile {
     public byte[] withName(String newName) throws Exception {
         String trimmed = newName == null ? "" : newName.trim();
         if (trimmed.isEmpty()) throw new Exception("名稱不可空白");
-        if (trimmed.length() > 120) throw new Exception("卡片名稱太長");
+        checkName(trimmed);
         JSONObject json = new JSONObject(new String(original, StandardCharsets.UTF_8));
         json.put("name", trimmed);
         return json.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Reject control and bidi characters in a card name. They can fake status text. */
+    static void checkName(String name) throws Exception {
+        if (name.length() > 120) throw new Exception("卡片名稱太長");
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c < 0x20 || c == 0x7F || (c >= 0x202A && c <= 0x202E)
+                    || (c >= 0x2066 && c <= 0x2069))
+                throw new Exception("卡片名稱含不允許的控制字元");
+        }
+    }
+
+    /**
+     * Reject JSON nested too deep. The org.json reader recurses per level.
+     * A deep file can overflow the stack instead of a clean error.
+     */
+    static void checkJsonDepth(String text) throws Exception {
+        int depth = 0;
+        boolean inString = false, escaped = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (inString) {
+                if (escaped) escaped = false;
+                else if (c == '\\') escaped = true;
+                else if (c == '"') inString = false;
+            } else if (c == '"') inString = true;
+            else if (c == '{' || c == '[') {
+                if (++depth > 64) throw new Exception("JSON 巢狀層級太深");
+            } else if (c == '}' || c == ']') depth--;
+        }
     }
 
     public static byte[] parseUid(String input) throws Exception {

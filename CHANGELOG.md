@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Security audit fixes: pin each GitHub Action to a commit SHA. Stop checkout token persistence. The release tag must match `versionName`. A `dev`, `beta`, `rc`, or `alpha` tag makes a pre-release. Published release assets are not replaced.
+- Builds are not debuggable. Add `--debuggable` for a local debug build only.
+- Import and save do not apply a new card. A return from the background needs a new Enable tap.
+- Reject card names with control or bidi characters. Reject JSON nested more than 64 levels.
+- Document import and export run apart from NFC restore. The screen blocks screenshots and recents thumbnails.
+- Signing passwords pass through the environment, not the command line.
+- If NFC is off at stop time, the session marker stays. The next launch with NFC on completes the restore.
+- Screen text is in English and Traditional Chinese. The phone language selects the text.
+- Add `THREAT-MODEL.md`.
+
 - Rename the app to NFCGenie. Remove brand-specific text. State the Android scope and the risk.
 - Adjust the screen for the Pixel 9 Pro XL and Android 17. Content stays clear of the status bar, the navigation bar, and the camera cutout.
 - Add a dark theme, a card panel, and an app icon.

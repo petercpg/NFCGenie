@@ -22,6 +22,8 @@ def main():
     parser.add_argument("--resource-apk", type=Path, help="Override resource definitions")
     parser.add_argument("--extra-api", type=Path, action="append", default=[], help="Extra compile-only jars")
     parser.add_argument("--include-tests", action="store_true", help="Build a separate APK with synthetic tests")
+    parser.add_argument("--debuggable", action="store_true",
+                        help="Local debug build only. Release builds stay not debuggable.")
     args = parser.parse_args()
     if not args.sdk and (not args.android_jar or not args.build_tools):
         parser.error("Set ANDROID_SDK_ROOT or provide --sdk (or --android-jar and --build-tools)")
@@ -53,13 +55,17 @@ def main():
         else ROOT / "app/signing/nfc-cards-dev.p12"
     store_pass = os.environ.get("NFCGENIE_KEYSTORE_PASSWORD", "android")
     key_pass = os.environ.get("NFCGENIE_KEY_PASSWORD", store_pass)
+    # Passwords go through the environment, not the command line.
+    os.environ["NFCGENIE_KEYSTORE_PASSWORD"] = store_pass
+    os.environ["NFCGENIE_KEY_PASSWORD"] = key_pass
     key_alias = os.environ.get("NFCGENIE_KEY_ALIAS", "nfccards")
     key.parent.mkdir(parents=True, exist_ok=True)
     if not key.exists():
         if os.environ.get("NFCGENIE_KEYSTORE"):
             parser.error("Keystore not found: " + str(key))
         run("keytool", "-genkeypair", "-keystore", key, "-storetype", "PKCS12",
-            "-storepass", store_pass, "-keypass", key_pass, "-alias", key_alias,
+            "-storepass:env", "NFCGENIE_KEYSTORE_PASSWORD",
+            "-keypass:env", "NFCGENIE_KEY_PASSWORD", "-alias", key_alias,
             "-keyalg", "RSA", "-keysize", "2048", "-validity", "3650",
             "-dname", "CN=NFCGenie Local Development", "-noprompt")
     # Fresh directories prevent stale classes or local fixtures entering an APK.
@@ -68,7 +74,26 @@ def main():
         classes, dex = work / "classes", work / "dex"
         classes.mkdir()
         dex.mkdir()
+        manifest = ROOT / "app/AndroidManifest.xml"
+        if args.debuggable:
+            # Local debug only. The checked-in manifest stays not debuggable.
+            text = manifest.read_text(encoding="utf-8")
+            text = text.replace('android:debuggable="false"', 'android:debuggable="true"')
+            manifest = work / "AndroidManifest.xml"
+            manifest.write_text(text, encoding="utf-8")
+        aapt2 = bt / ("aapt2" + suffix)
+        gen = work / "gen"
+        gen.mkdir()
+        if aapt2.is_file():
+            run(aapt2, "compile", "--dir", ROOT / "app/res", "-o", work / "res.zip")
+            run(aapt2, "link", "-o", work / "unsigned.apk", "-I", resources,
+                "--manifest", manifest, "--java", gen, work / "res.zip")
+        else:
+            run(bt / ("aapt" + suffix), "package", "-f", "-M", manifest,
+                "-S", ROOT / "app/res", "-I", resources, "-J", gen,
+                "-F", work / "unsigned.apk")
         sources = sorted((ROOT / "app/src").rglob("*.java"))
+        sources += sorted(gen.rglob("*.java"))
         if args.include_tests:
             sources += sorted((ROOT / "app/tests").rglob("*.java"))
         cp = os.pathsep.join(str(p) for p in [api, *args.extra_api])
@@ -80,21 +105,13 @@ def main():
         for extra in args.extra_api:
             d8_args += ["--classpath", extra]
         run(*d8_args, "--output", dex, work / "classes.jar")
-        aapt2 = bt / ("aapt2" + suffix)
-        if aapt2.is_file():
-            run(aapt2, "compile", "--dir", ROOT / "app/res", "-o", work / "res.zip")
-            run(aapt2, "link", "-o", work / "unsigned.apk", "-I", resources,
-                "--manifest", ROOT / "app/AndroidManifest.xml", work / "res.zip")
-        else:
-            run(bt / ("aapt" + suffix), "package", "-f", "-M", ROOT / "app/AndroidManifest.xml",
-                "-S", ROOT / "app/res", "-I", resources, "-F", work / "unsigned.apk")
         with zipfile.ZipFile(work / "unsigned.apk", "a", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.write(dex / "classes.dex", "classes.dex")
         run(bt / ("zipalign" + suffix), "-f", "-p", "4", work / "unsigned.apk", work / "aligned.apk")
         output = output_dir / ("nfcgenie-tests.apk" if args.include_tests else "nfcgenie.apk")
         signer = ["java", "-jar", bt / "lib/apksigner.jar"]
-        run(*signer, "sign", "--ks", key, "--ks-pass", "pass:" + store_pass,
-            "--key-pass", "pass:" + key_pass, "--ks-key-alias", key_alias,
+        run(*signer, "sign", "--ks", key, "--ks-pass", "env:NFCGENIE_KEYSTORE_PASSWORD",
+            "--key-pass", "env:NFCGENIE_KEY_PASSWORD", "--ks-key-alias", key_alias,
             "--out", output, work / "aligned.apk")
         run(*signer, "verify", "--verbose", output)
         print(output)

@@ -6,6 +6,7 @@
 !/CHANGELOG.md
 !/LICENSE
 !/SECURITY.md
+!/THREAT-MODEL.md
 !/.github/
 /.github/*
 !/.github/dependabot.yml

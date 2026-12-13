@@ -26,7 +26,8 @@ NFCGenie is an Android app. It stores card profiles. It applies a saved UID to t
 - Export all cards to one JSON backup file. The backup keeps each card name.
 - Import a JSON backup file. Bad cards in the backup are skipped. The app shows the count.
 - Select a card and apply its UID. Stop the emulation to restore normal NFC.
-- Leave the screen to restore normal NFC. Return to the screen to apply the card again.
+- Leave the screen to restore normal NFC. Return to the screen and tap Enable to apply a card again.
+- Import and save do not apply a card. The prior selection stays. Tap Enable for the new card.
 - Card data stays in private app storage. The app has no Internet permission. Android backup is off.
 
 **Note:** A saved dump is not a programmed card. Emulation applies the UID only, with the phone NFC-A and ISO-DEP parameters, for example SAK `0x20`. A reader that needs Classic SAK `0x08`, Crypto1 authentication, or sector data will not work.
@@ -45,7 +46,8 @@ Or set `ANDROID_SDK_ROOT` and run `python tools/build_app.py`. The output file i
 - If Platform 37.0 or Build Tools 37.0.0 is not installed, the script uses the newest installed version.
 - The script makes a dev signing key in `app/signing/`. Keep the key. A new key cannot update an old install.
 - To sign with your own key, set `NFCGENIE_KEYSTORE`, `NFCGENIE_KEYSTORE_PASSWORD`, `NFCGENIE_KEY_ALIAS`, and `NFCGENIE_KEY_PASSWORD`.
-- This is a debuggable dev build. It is not a hardened production build.
+- The build is not debuggable. For a local debug build, add `--debuggable`. Do not publish a debuggable build.
+- The screen text is in English and Traditional Chinese. The phone language selects the text.
 - App storage is private. The app does not encrypt card files.
 
 ### Install and use
@@ -59,11 +61,10 @@ Do the grant one time for each install. Normal use does not need a cable or an A
 
 1. Set NFC to on. Open **NFCGenie**.
 2. Scan a card, type a UID, or import a JSON file. Set the card name.
-3. Select the card. Tap **啟用所選卡片** (enable the selected card).
+3. Select the card. Tap **Enable selected card** (啟用所選卡片).
 4. Keep the phone unlocked. Keep this screen in front. Put the phone near the reader.
-5. Tap **停止模擬並復原 NFC** (stop and restore NFC) to stop.
+5. Tap **Stop emulation and restore NFC** (停止模擬並復原 NFC) to stop.
 
-The app screen text is in Traditional Chinese.
 
 **Caution:** A crash or a force-stop can stop the clean-up. If NFC stays in a bad state, set NFC to off, then set it to on. Use only card data that you have the right to use.
 
@@ -98,8 +99,8 @@ See [examples/backup.json](examples/backup.json) and [examples/uid-only.json](ex
 
 ### CI and release
 
-- `.github/workflows/build.yml` builds the APK on each push to `main` and on each pull request. It uses `ubuntu-latest`, JDK 25 LTS, and current action versions. Dependabot keeps the actions current.
-- `.github/workflows/release.yml` runs on a `v*` tag. It builds the APK, makes a CycloneDX SBOM, and attests the build provenance and the SBOM. It uploads the APK, the SBOM, and a SHA-256 file to the GitHub release.
+- `.github/workflows/build.yml` builds the APK on each push to `main` and on each pull request. It uses `ubuntu-latest` and JDK 25 LTS. Each action is pinned to a commit SHA. Dependabot proposes updates.
+- `.github/workflows/release.yml` runs on a `v*` tag. The tag must match `versionName` in the manifest. A tag with `dev`, `beta`, `rc`, or `alpha` makes a pre-release. The job builds the APK, makes a CycloneDX SBOM, and attests the build provenance and the SBOM. It uploads the APK, the SBOM, and a SHA-256 file to the GitHub release. It does not replace assets of a published release.
 - To verify a release APK, run:
 
 ```sh
@@ -141,7 +142,8 @@ The check covers parsing, name changes, backup export and import, and bad-data r
 - 將全部卡片匯出成一份 JSON 備份，備份保留卡片名稱。
 - 匯入 JSON 備份。格式錯誤的卡片會略過，畫面會顯示數量。
 - 選擇卡片後套用 UID。停止模擬即復原 NFC。
-- 離開畫面會復原 NFC。回到畫面會重新啟用已開啟的卡片。
+- 離開畫面會復原 NFC。回到畫面後，按啟用重新套用卡片。
+- 匯入與保存不會自動套用卡片。先前選取保持不變。新卡要按啟用才套用。
 - 資料存在 App 私有空間。App 不要求網路權限，Android 備份已停用。
 
 **注意：** 保存完整卡片檔案，不等於把扇區和金鑰寫入 NFC 晶片。目前只套用 UID，使用手機的 NFC-A／ISO-DEP 參數，例如 SAK `0x20`。需要 Classic SAK `0x08`、Crypto1 驗證或扇區內容的讀卡機無法使用。
@@ -161,7 +163,8 @@ adb shell pm grant local.nfc.cards android.permission.WRITE_SECURE_SETTINGS
 - 若未安裝 Platform 37.0 或 Build Tools 37.0.0，腳本改用已安裝的最新版本。
 - 開發用簽章私鑰在 `app/signing/`。請保留。換一把鑰匙就無法覆蓋更新舊安裝。
 - 要用自己的鑰匙簽章，設定 `NFCGENIE_KEYSTORE`、`NFCGENIE_KEYSTORE_PASSWORD`、`NFCGENIE_KEY_ALIAS`、`NFCGENIE_KEY_PASSWORD`。
-- 目前為可偵錯的開發版本，未經正式產品強化。卡片檔案未另外加密。
+- 建置預設不可偵錯。本機偵錯加 `--debuggable`。不要發布可偵錯的版本。卡片檔案未另外加密。
+- 畫面文字有英文與繁體中文，依手機語言顯示。
 
 ### 使用
 
@@ -192,8 +195,8 @@ adb shell pm grant local.nfc.cards android.permission.WRITE_SECURE_SETTINGS
 
 ### CI 與發布
 
-- `.github/workflows/build.yml` 在 push 到 `main` 與每個 pull request 時建置 APK。使用 `ubuntu-latest`、JDK 25 LTS 與目前版本的 action。Dependabot 會維持 action 版本更新。
-- `.github/workflows/release.yml` 在推送 `v*` tag 時執行。建置 APK，產生 CycloneDX SBOM，對 build provenance 與 SBOM 做 attestation，並將 APK、SBOM 與 SHA-256 檔上傳到 GitHub release。
+- `.github/workflows/build.yml` 在 push 到 `main` 與每個 pull request 時建置 APK。使用 `ubuntu-latest` 與 JDK 25 LTS。Action 釘 commit SHA，Dependabot 提出更新。
+- `.github/workflows/release.yml` 在推送 `v*` tag 時執行。Tag 必須跟 manifest 的 `versionName` 一致。Tag 含 `dev`、`beta`、`rc`、`alpha` 時標記 pre-release。建置 APK，產生 CycloneDX SBOM，對 build provenance 與 SBOM 做 attestation，並將 APK、SBOM 與 SHA-256 檔上傳到 GitHub release。不覆蓋已發布 release 的資產。
 - 驗證 release APK：`gh attestation verify NFCGenie-<version>.apk --repo petercpg/NFCGenie`
 - Attestation 證明來源與建置過程。不證明 App 安全，也不證明可在你的手機運作。
 - 未設定 release secrets 時，CI 每次用新的開發鑰匙簽章，該 APK 無法覆蓋更新舊安裝。要用固定鑰匙，設定 `NFCGENIE_KEYSTORE_BASE64`、`NFCGENIE_KEYSTORE_PASSWORD`、`NFCGENIE_KEY_ALIAS`、`NFCGENIE_KEY_PASSWORD`。
