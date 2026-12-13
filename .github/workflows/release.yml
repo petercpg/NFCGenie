@@ -22,14 +22,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # The tag must match the app version. v1.1.0 needs versionName 1.1.0.
-      # A pre-release tag needs the same text, for example v1.2.0-beta.1.
+      # The tag core version must match the app version core.
+      # v1.1.0 and v1.1.0-beta.1 both match versionName 1.1.0.
+      # The .githooks/pre-push hook runs the same check before the push.
       - name: Check tag against app version
         run: |
           version="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)"
           tag="${GITHUB_REF_NAME#v}"
           echo "tag=$tag versionName=$version"
-          if [ "$tag" != "$version" ]; then
+          if [ "${tag%%-*}" != "${version%%-*}" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version"
             exit 1
           fi
