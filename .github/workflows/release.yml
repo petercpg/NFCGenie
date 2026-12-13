@@ -126,8 +126,17 @@ jobs:
           case "$(printf '%s' "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]')" in
             *dev*|*beta*|*rc*|*alpha*) prerelease="--prerelease" ;;
           esac
+          # Release notes come from CHANGELOG.md: the section for this
+          # version core, else Unreleased. --generate-notes lists merged
+          # pull requests only, so direct commits give blank notes.
+          core="${GITHUB_REF_NAME#v}"; core="${core%%-*}"
+          awk -v h="## $core" '$0==h{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            awk '$0=="## Unreleased"{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          fi
+          if [ ! -s notes.md ]; then echo "NFCGenie $GITHUB_REF_NAME" > notes.md; fi
           gh release create "$GITHUB_REF_NAME" dist/* \
             --title "NFCGenie $GITHUB_REF_NAME" \
-            --generate-notes \
+            --notes-file notes.md \
             --verify-tag \
             $prerelease
